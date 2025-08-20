@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Parenting Wellness Dashboard (Ages 4–6)</title>
+<style>
+  :root{
+    --bg:#0f172a;          /* slate-900 */
+    --panel:#111827EE;     /* gray-900 w/ alpha */
+    --muted:#94a3b8;       /* slate-400 */
+    --text:#e5e7eb;        /* gray-200 */
+    --accent:#60a5fa;      /* blue-400 */
+    --accent-2:#a78bfa;    /* violet-400 */
+    --good:#34d399;        /* emerald-400 */
+    --warn:#f97316;        /* orange-400 */
+    --bad:#f43f5e;         /* rose-500 */
+    --card:#0b1229;        /* deep indigo */
+    --glass: rgba(255,255,255,0.06);
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    color:var(--text); background:
+      radial-gradient(1200px 600px at -10% -10%, rgba(96,165,250,.25), transparent 60%),
+      radial-gradient(1000px 800px at 110% 10%, rgba(167,139,250,.2), transparent 60%),
+      linear-gradient(180deg, #0b1022, #111827);
+    overflow:hidden;
+  }
+  /* Layout */
+  .app{display:grid; grid-template-columns: 260px 1fr; height:100%;}
+  .sidebar{
+    backdrop-filter: blur(8px);
+    background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border-right:1px solid rgba(255,255,255,.08);
+    padding:18px; overflow:auto;
+  }
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:14px}
+  .brand .logo{width:38px; height:38px; border-radius:12px; background:
+    linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: var(--shadow);
+    display:grid; place-items:center; font-weight:800; color:white}
+  .brand h1{font-size:16px; margin:0; letter-spacing:.2px}
+  .sub{color:var(--muted); font-size:12px; margin-top:3px}
+  .nav{margin-top:14px; display:flex; flex-direction:column; gap:8px}
+  .nav button{width:100%; text-align:left; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.06);
+    background: var(--glass); color:var(--text); cursor:pointer; transition: all .25s ease; font-size:14px}
+  .nav button:hover, .nav button.active{background:linear-gradient(135deg, rgba(96,165,250,.16), rgba(167,139,250,.12)); transform:translateY(-1px)}
+
+  .main{position:relative; overflow:auto}
+  .header{
+    position:sticky; top:0; z-index:5; padding:16px 22px; display:flex; align-items:center; gap:12px; justify-content:space-between;
+    background:linear-gradient(180deg, rgba(17,24,39,.85), rgba(17,24,39,.65)); backdrop-filter: blur(8px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .search{display:flex; align-items:center; gap:10px}
+  .search input{
+    width:320px; max-width:48vw; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08);
+    padding:10px 12px; border-radius:12px; color:var(--text)
+  }
+  .btn{padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); color:var(--text);
+    cursor:pointer; transition: transform .15s ease, background .25s ease}
+  .btn:hover{transform:translateY(-1px); background:linear-gradient(135deg, rgba(96,165,250,.16), rgba(167,139,250,.12))}
+
+  .grid{display:grid; gap:16px; padding:18px; grid-template-columns: repeat(12, minmax(0, 1fr));}
+  .card{grid-column: span 6; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.08);
+    border-radius:20px; padding:16px; box-shadow: var(--shadow); position:relative; overflow:hidden}
+  .card.small{grid-column: span 4}
+  .card.wide{grid-column: span 8}
+  .card.full{grid-column: 1/-1}
+  .card h3{margin:0 0 8px 0; font-size:16px}
+  .card p{margin:4px 0; color:var(--muted); font-size:13px}
+
+  .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-size:12px;
+    background:linear-gradient(135deg, rgba(96,165,250,.2), rgba(167,139,250,.18)); border:1px solid rgba(255,255,255,.12)}
+
+  /* Widgets */
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .input, select, textarea{
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); color:var(--text);
+    padding:10px 12px; border-radius:12px; font-size:14px
+  }
+  textarea{width:100%; min-height:90px; resize:vertical}
+  .kpis{display:flex; gap:12px; flex-wrap:wrap}
+  .kpi{flex:1; min-width:160px; background:linear-gradient(135deg, rgba(96,165,250,.16), rgba(167,139,250,.12));
+    border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:12px}
+  .kpi strong{display:block; font-size:22px}
+
+  .list{display:flex; flex-direction:column; gap:8px; max-height:220px; overflow:auto;}
+  .item{display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); padding:8px; border-radius:12px}
+  .item button{margin-left:auto}
+
+  .progress{height:10px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden}
+  .progress > span{display:block; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); width:0%; transition: width .6s cubic-bezier(.22,1,.36,1)}
+
+  /* Breathing circle */
+  .breath{--r:48; width:var(--r); height:var(--r); border-radius:50%; margin:10px auto; background:
+    radial-gradient(circle at 30% 30%, rgba(255,255,255,.8), rgba(255,255,255,0) 40%),
+    radial-gradient(circle at 70% 70%, rgba(255,255,255,.5), rgba(255,255,255,0) 45%),
+    linear-gradient(135deg, var(--accent), var(--accent-2));
+    filter: drop-shadow(0 6px 18px rgba(96,165,250,.35));
+    animation: breathe 8s ease-in-out infinite paused}
+  @keyframes breathe { 0%{transform:scale(.6)} 50%{transform:scale(1)} 100%{transform:scale(.6)} }
+
+  .tag{font-size:11px; padding:4px 8px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1)}
+  .badge{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:10px; background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.25)}
+
+  .footer{padding:10px 18px; color:var(--muted); font-size:12px}
+
+  /* Floating settings */
+  .fab{position:fixed; right:18px; bottom:18px; z-index:10}
+  .fab .btn{box-shadow: var(--shadow); background:linear-gradient(135deg, var(--accent), var(--accent-2)); border:none}
+  dialog{border:none; border-radius:16px; padding:0; overflow:hidden; width:min(720px, 92vw)}
+  .modal{background:#0b1022; color:var(--text)}
+  .modal header{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.08)}
+  .modal .content{padding:16px; display:grid; gap:12px}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+
+  /* Responsive */
+  @media (max-width: 980px){
+    .app{grid-template-columns: 1fr}
+    .sidebar{display:none}
+    .card{grid-column: span 12}
+    .card.small{grid-column: span 12}
+    .card.wide{grid-column: span 12}
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">PW</div>
+        <div>
+          <h1>Parenting Wellness</h1>
+          <div class="sub">Ages 4–6 • Interactive Toolkit</div>
+        </div>
+      </div>
+      <div class="pill">Welcome, <span id="childNameLabel">Kiddo</span> 👋</div>
+      <div class="nav" id="nav"></div>
+      <p class="sub">Tip: Click a section title to collapse/expand cards.</p>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <div class="search">
+          <input id="searchInput" placeholder="Quick find: type to filter widgets…" />
+          <button class="btn" id="clearBtn">Clear</button>
+        </div>
+        <div class="row">
+          <select id="weeklyFocus">
+            <option value="Thought Awareness">Weekly Focus: Thought Awareness</option>
+            <option value="Emotional Regulation">Weekly Focus: Emotional Regulation</option>
+            <option value="Body Care">Weekly Focus: Body Care</option>
+            <option value="Environment Design">Weekly Focus: Environment Design</option>
+            <option value="Relationships">Weekly Focus: Relationships</option>
+            <option value="Habits">Weekly Focus: Habits</option>
+            <option value="Healthy Pride">Weekly Focus: Healthy Pride</option>
+            <option value="Flexibility">Weekly Focus: Flexibility</option>
+            <option value="Purpose">Weekly Focus: Purpose</option>
+            <option value="Control vs Acceptance">Weekly Focus: Control vs Acceptance</option>
+          </select>
+          <button class="btn" id="resetWeek">Reset Week</button>
+        </div>
+      </div>
+
+      <section class="grid" id="grid">
+        <!-- KPI OVERVIEW -->
+        <div class="card full" data-tags="overview progress habits emotions sleep kindness">
+          <h3>Weekly Overview</h3>
+          <p>Track this week's momentum across core areas.</p>
+          <div class="kpis" id="kpis">
+            <div class="kpi"><span class="tag">Calm Moments</span><strong id="kpiCalm">0</strong><small class="sub">breathing cycles completed</small><div class="progress"><span id="barCalm"></span></div></div>
+            <div class="kpi"><span class="tag">Kindness Jar</span><strong id="kpiKindness">0</strong><small class="sub">kind acts logged</small><div class="progress"><span id="barKindness"></span></div></div>
+            <div class="kpi"><span class="tag">Habit Stars</span><strong id="kpiStars">0</strong><small class="sub">stickers this week</small><div class="progress"><span id="barStars"></span></div></div>
+            <div class="kpi"><span class="tag">Sleep Nights</span><strong id="kpiSleep">0</strong><small class="sub">routine nights done</small><div class="progress"><span id="barSleep"></span></div></div>
+          </div>
+        </div>
+
+        <!-- 1. THOUGHT AWARENESS -->
+        <div class="card wide" data-tags="thought awareness cbt worry labels ideas">
+          <h3>Thought Jar — “My Brain Has Ideas”</h3>
+          <p>Label thoughts as helpful / unhelpful and decide what to do with them.</p>
+          <div class="row">
+            <input class="input" id="tjInput" placeholder="Type a thought… e.g., ‘I'm bad at drawing’" />
+            <select id="tjLabel"><option>Helpful</option><option>Unhelpful</option></select>
+            <button class="btn" id="tjAdd">Add</button>
+            <button class="btn" id="tjClear">Empty Jar</button>
+          </div>
+          <div class="list" id="tjList"></div>
+        </div>
+
+        <!-- 2. EMOTIONAL REGULATION -->
+        <div class="card small" data-tags="emotions regulation body feelings thermometer">
+          <h3>Feelings Thermometer</h3>
+          <p>How big is the feeling right now?</p>
+          <input type="range" id="thermo" min="0" max="10" value="0" />
+          <div class="row"><span class="badge">Level: <b id="thermoVal">0</b></span><span class="tag" id="thermoTxt">Calm</span></div>
+        </div>
+
+        <div class="card small" data-tags="breathing calm down regulation">
+          <h3>Breathing Coach — “Blow out the candles”</h3>
+          <p>Press start and breathe with the circle: in… out…</p>
+          <div class="breath" id="breath"></div>
+          <div class="row">
+            <button class="btn" id="breathStart">Start</button>
+            <button class="btn" id="breathStop">Stop</button>
+            <button class="btn" id="breathLog">Log Cycle</button>
+          </div>
+        </div>
+
+        <!-- 3. BODY CARE -->
+        <div class="card small" data-tags="sleep routine body care bedtime">
+          <h3>Sleep Routine</h3>
+          <p>Simple 30-minute wind-down checklist.</p>
+          <div class="list" id="sleepList"></div>
+          <button class="btn" id="sleepDone">Mark Tonight Done</button>
+        </div>
+
+        <div class="card small" data-tags="hydration water body care">
+          <h3>Hydration Buddy</h3>
+          <p>Track water sips with a fun counter.</p>
+          <div class="row"><button class="btn" id="waterPlus">+1 Sip</button><button class="btn" id="waterReset">Reset</button><span class="badge">Sips: <b id="waterCount">0</b></span></div>
+        </div>
+
+        <!-- 4. ENVIRONMENT DESIGN -->
+        <div class="card small" data-tags="environment schedule routine visual">
+          <h3>Visual Schedule</h3>
+          <p>Create a picture schedule for the day.</p>
+          <div class="row">
+            <select id="schedPick"></select>
+            <button class="btn" id="schedAdd">Add</button>
+            <button class="btn" id="schedClear">Clear</button>
+          </div>
+          <div class="list" id="schedList"></div>
+        </div>
+
+        <div class="card small" data-tags="environment toys rotation clutter">
+          <h3>Toy Rotation</h3>
+          <p>Keep play fresh—swap weekly.</p>
+          <div class="row"><input class="input" id="toyInput" placeholder="Add toy name…"><button class="btn" id="toyAdd">Add</button><button class="btn" id="toyRotate">Rotate</button></div>
+          <div class="list" id="toyList"></div>
+        </div>
+
+        <!-- 5. RELATIONSHIPS -->
+        <div class="card small" data-tags="relationships empathy kindness jar prosocial">
+          <h3>Kindness Jar</h3>
+          <p>Celebrate helping, sharing, including.</p>
+          <div class="row"><button class="btn" id="kindPlus">+ Kindness</button><button class="btn" id="kindMinus">Undo</button><span class="badge">Total: <b id="kindCount">0</b></span></div>
+        </div>
+
+        <div class="card small" data-tags="relationships meetings repair apologies">
+          <h3>Family Meeting Notes</h3>
+          <p>Everyone gets a voice. Keep it short & kind.</p>
+          <textarea id="meetingNotes" placeholder="Agenda, appreciations, problems to solve…"></textarea>
+          <button class="btn" id="saveMeeting">Save Notes</button>
+        </div>
+
+        <!-- 6. HABITS -->
+        <div class="card wide" data-tags="habits routines stickers chart toothbrush hamper">
+          <h3>Sticker Chart — Tiny Habits</h3>
+          <p>Morning & Evening routines. Tap to toggle stars.</p>
+          <div id="stickerGrid"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="resetChart">Reset Chart</button></div>
+        </div>
+
+        <!-- 7. HEALTHY PRIDE -->
+        <div class="card small" data-tags="growth mindset pride effort praise">
+          <h3>Growth Moments</h3>
+          <p>Log “I did a hard thing!” moments.</p>
+          <div class="row"><input class="input" id="growthInput" placeholder="E.g., kept trying the puzzle…"><button class="btn" id="growthAdd">Add</button></div>
+          <div class="list" id="growthList"></div>
+        </div>
+
+        <!-- 8. FLEXIBILITY -->
+        <div class="card small" data-tags="flexibility plan b adaptability curiosity">
+          <h3>Plan A / Plan B</h3>
+          <p>Practice adapting when plans change.</p>
+          <div class="row"><input class="input" id="planA" placeholder="Plan A…"><input class="input" id="planB" placeholder="Plan B…"></div>
+          <div class="row"><button class="btn" id="swapPlans">Swap ➜</button><span class="badge">Now: <b id="planNow">(none)</b></span></div>
+        </div>
+
+        <!-- 9. PURPOSE -->
+        <div class="card small" data-tags="purpose chores helper jobs family badges">
+          <h3>Family Helper Badges</h3>
+          <p>Assign simple jobs with impact.</p>
+          <div class="row"><input class="input" id="choreInput" placeholder="Add job…"><button class="btn" id="choreAdd">Add</button></div>
+          <div class="list" id="choreList"></div>
+        </div>
+
+        <!-- 10. CONTROL vs ACCEPTANCE -->
+        <div class="card small" data-tags="acceptance control coping rain unkind choices">
+          <h3>Change It / Accept It</h3>
+          <p>Sort situations together.</p>
+          <div class="row"><input class="input" id="caInput" placeholder="E.g., It’s raining today"><select id="caPick"><option>Change It</option><option>Accept It</option></select><button class="btn" id="caAdd">Add</button></div>
+          <div class="list" id="caList"></div>
+        </div>
+
+      </section>
+
+      <div class="footer">Made with care. All data saves to your browser only. 🫶</div>
+    </main>
+
+    <div class="fab"><button class="btn" id="openSettings">⚙️ Settings</button></div>
+    <dialog id="settings">
+      <div class="modal">
+        <header><strong>Dashboard Settings</strong><button class="btn" id="closeSettings">Close</button></header>
+        <div class="content">
+          <div class="row"><label>Child's name <input class="input" id="childName" placeholder="Kiddo"></label>
+            <label>Weekly reset day <select id="resetDay"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
+          </div>
+          <div class="row">
+            <button class="btn" id="exportData">Export Data</button>
+            <input type="file" id="importFile" style="display:none" />
+            <button class="btn" id="importData">Import Data</button>
+            <button class="btn" id="wipeAll" style="margin-left:auto; background:linear-gradient(135deg, rgba(244,63,94,.5), rgba(249,115,22,.5)); border:none">Wipe All</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+<script>
+/* ---- Utilities & State ---- */
+const qs = s=>document.querySelector(s), qsa=s=>[...document.querySelectorAll(s)];
+const state = JSON.parse(localStorage.getItem('pw_state_v1')||'{}');
+function save(){ localStorage.setItem('pw_state_v1', JSON.stringify(state)); renderKPIs(); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function todayStr(){ const d = new Date(); return d.toISOString().slice(0,10); }
+
+/* ---- Navigation (auto from cards) ---- */
+const nav = qs('#nav');
+qsa('.card').forEach((card,i)=>{
+  const b=document.createElement('button');
+  const title=card.querySelector('h3').textContent;
+  b.textContent=title; b.onclick=()=>card.scrollIntoView({behavior:'smooth', block:'start'});
+  nav.appendChild(b);
+  // collapse toggle on title
+  card.querySelector('h3').style.cursor='pointer';
+  card.querySelector('h3').onclick=()=>{
+    card.classList.toggle('collapsed');
+    card.style.maxHeight = card.classList.contains('collapsed')? '60px':'none';
+    card.style.overflow = card.classList.contains('collapsed')? 'hidden':'visible';
+  };
+});
+
+/* ---- Search/Filter ---- */
+qs('#searchInput').addEventListener('input', e=>{
+  const term = e.target.value.toLowerCase();
+  qsa('.card').forEach(c=>{
+    const tags=(c.dataset.tags||'').toLowerCase();
+    const text=c.textContent.toLowerCase();
+    c.style.display = term && !(tags.includes(term)||text.includes(term)) ? 'none':'block';
+  });
+});
+qs('#clearBtn').onclick=()=>{ qs('#searchInput').value=''; qsa('.card').forEach(c=>c.style.display='block'); };
+
+/* ---- Weekly Focus ---- */
+const weeklyFocus = qs('#weeklyFocus');
+weeklyFocus.value = state.weeklyFocus || weeklyFocus.value;
+weeklyFocus.onchange = ()=>{ state.weeklyFocus = weeklyFocus.value; save(); highlightFocus(); };
+highlightFocus();
+function highlightFocus(){
+  qsa('.card').forEach(c=>c.style.outline='none');
+  const key = (state.weeklyFocus||'').toLowerCase();
+  qsa('.card').forEach(c=>{ if(c.dataset.tags?.toLowerCase().includes(key.split(' ')[0])) c.style.outline='1px solid rgba(96,165,250,.35)'; });
+}
+qs('#resetWeek').onclick=()=>{
+  state.kpi = {calm:0, kindness:0, stars:0, sleep:0};
+  save();
+};
+
+/* ---- Settings Modal ---- */
+const dlg=qs('#settings');
+qs('#openSettings').onclick=()=>dlg.showModal();
+qs('#closeSettings').onclick=()=>dlg.close();
+qs('#childName').value = state.childName || '';
+qs('#childName').addEventListener('input', e=>{ state.childName = e.target.value; qs('#childNameLabel').textContent = e.target.value || 'Kiddo'; save(); });
+qs('#childNameLabel').textContent = state.childName || 'Kiddo';
+qs('#resetDay').value = state.resetDay ?? 0;
+qs('#resetDay').onchange = e=>{ state.resetDay = +e.target.value; save(); }
+
+// Export/Import
+qs('#exportData').onclick=()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'parenting-wellness-data.json'; a.click();
+};
+qs('#importData').onclick=()=>qs('#importFile').click();
+qs('#importFile').addEventListener('change', async e=>{
+  const file=e.target.files[0]; if(!file) return; const txt=await file.text();
+  try{ const data=JSON.parse(txt); Object.assign(state, data); save(); location.reload(); }catch(err){ alert('Invalid file.'); }
+});
+qs('#wipeAll').onclick=()=>{ if(confirm('Wipe all saved data?')){ localStorage.removeItem('pw_state_v1'); location.reload(); } };
+
+/* ---- 1. Thought Jar ---- */
+state.thoughts = state.thoughts || [];
+const tjList=qs('#tjList');
+function renderTJ(){
+  tjList.innerHTML='';
+  state.thoughts.forEach(t=>{
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML = `<span class="tag" style="background:${t.label==='Helpful'?'rgba(52,211,153,.15)':'rgba(244,63,94,.15)'}">${t.label}</span>
+      <span>${t.text}</span>`;
+    const keep=document.createElement('button'); keep.className='btn'; keep.textContent='Keep';
+    const toss=document.createElement('button'); toss.className='btn'; toss.textContent='Let Go';
+    const del=document.createElement('button'); del.className='btn'; del.textContent='Delete';
+    keep.onclick=()=>{ t.kept=true; save(); animate(div); };
+    toss.onclick=()=>{ t.kept=false; save(); animate(div); };
+    del.onclick=()=>{ state.thoughts = state.thoughts.filter(x=>x.id!==t.id); save(); renderTJ(); };
+    div.append(keep,toss,del); tjList.append(div);
+  });
+}
+function animate(el){ el.style.transform='translateY(-2px) scale(1.01)'; el.style.transition='transform .2s ease'; setTimeout(()=>{ el.style.transform=''; }, 220); }
+qs('#tjAdd').onclick=()=>{
+  const text=qs('#tjInput').value.trim(); if(!text) return;
+  state.thoughts.unshift({id:uid(), text, label: qs('#tjLabel').value, kept:null});
+  qs('#tjInput').value=''; save(); renderTJ();
+};
+qs('#tjClear').onclick=()=>{ if(confirm('Empty the thought jar?')){ state.thoughts=[]; save(); renderTJ(); }};
+renderTJ();
+
+/* ---- 2. Emotional Regulation ---- */
+const thermometer = qs('#thermo'), thermoVal=qs('#thermoVal'), thermoTxt=qs('#thermoTxt');
+const feelings=['Calm','Okay','Wiggly','Frustrated','Upset','Mad','Very Mad','Stormy','Exploding','Cooling','Peaceful'];
+thermometer.value = state.thermo || 0;
+updateThermo(thermometer.value);
+thermometer.oninput = e=>{ updateThermo(e.target.value); };
+function updateThermo(v){ v=+v; thermoVal.textContent=v; thermoTxt.textContent=feelings[Math.min(v, feelings.length-1)]; state.thermo=v; save(); }
+
+// Breathing
+const breath=qs('#breath');
+qs('#breathStart').onclick=()=>{ breath.style.animationPlayState='running'; };
+qs('#breathStop').onclick=()=>{ breath.style.animationPlayState='paused'; };
+qs('#breathLog').onclick=()=>{ state.kpi = state.kpi || {}; state.kpi.calm = (state.kpi.calm||0)+1; save(); };
+
+/* ---- 3. Body Care ---- */
+state.sleep = state.sleep || {done:{} };
+const defaultSleep=["Put toys to bed","Bath or wash face","Brush teeth (song)","PJs & potty","Pick story","Snuggles & lights low"];
+if(!state.sleep.items) state.sleep.items = defaultSleep;
+const sleepList=qs('#sleepList');
+function renderSleep(){
+  sleepList.innerHTML='';
+  state.sleep.items.forEach((t,i)=>{
+    const div=document.createElement('div'); div.className='item';
+    const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!state.sleep.check?.[i];
+    cb.onchange=()=>{ state.sleep.check = state.sleep.check || {}; state.sleep.check[i]=cb.checked; save(); };
+    const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.sleep.items.splice(i,1); save(); renderSleep(); };
+    div.append(cb, document.createTextNode(t), del); sleepList.append(div);
+  });
+  const addRow=document.createElement('div'); addRow.className='row';
+  addRow.innerHTML='<input class="input" id="sleepNew" placeholder="Add step…"><button class="btn" id="sleepAdd">Add</button>';
+  sleepList.append(addRow);
+  qs('#sleepAdd').onclick=()=>{ const v=qs('#sleepNew').value.trim(); if(!v) return; state.sleep.items.push(v); save(); renderSleep(); };
+}
+renderSleep();
+qs('#sleepDone').onclick=()=>{ const d=todayStr(); state.sleep.done[d]=true; state.sleep.check={}; state.kpi=state.kpi||{}; state.kpi.sleep=(state.kpi.sleep||0)+1; save(); renderKPIs(); };
+
+// Hydration
+state.water = state.water || {count:0};
+qs('#waterCount').textContent=state.water.count;
+qs('#waterPlus').onclick=()=>{ state.water.count++; save(); qs('#waterCount').textContent=state.water.count; };
+qs('#waterReset').onclick=()=>{ state.water.count=0; save(); qs('#waterCount').textContent=state.water.count; };
+
+/* ---- 4. Environment Design ---- */
+const scheduleBank=[
+  'Wake & snuggle','Breakfast','Get dressed','School / Play','Snack','Outdoor time','Quiet reading','Art / Crafts','Lunch','Nap / Rest','Playdate','Park','Dinner','Bath','Storytime','Bedtime'
+];
+state.schedule = state.schedule || {items:[]};
+const schedPick=qs('#schedPick'); scheduleBank.forEach(s=>{ const o=document.createElement('option'); o.textContent=s; schedPick.append(o); });
+const schedList=qs('#schedList');
+function renderSchedule(){
+  schedList.innerHTML='';
+  state.schedule.items.forEach((t,i)=>{
+    const div=document.createElement('div'); div.className='item';
+    const up=document.createElement('button'); up.className='btn'; up.textContent='↑'; up.onclick=()=>{ if(i>0){ const tmp=state.schedule.items[i-1]; state.schedule.items[i-1]=t; state.schedule.items[i]=tmp; save(); renderSchedule(); } };
+    const dn=document.createElement('button'); dn.className='btn'; dn.textContent='↓'; dn.onclick=()=>{ if(i<state.schedule.items.length-1){ const tmp=state.schedule.items[i+1]; state.schedule.items[i+1]=t; state.schedule.items[i]=tmp; save(); renderSchedule(); } };
+    const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.schedule.items.splice(i,1); save(); renderSchedule(); };
+    div.append(document.createTextNode(t), up, dn, del); schedList.append(div);
+  });
+}
+qs('#schedAdd').onclick=()=>{ state.schedule.items.push(schedPick.value); save(); renderSchedule(); };
+qs('#schedClear').onclick=()=>{ state.schedule.items=[]; save(); renderSchedule(); };
+renderSchedule();
+
+// Toy Rotation
+state.toys = state.toys || [];
+const toyList=qs('#toyList');
+function renderToys(){ toyList.innerHTML=''; state.toys.forEach((t,i)=>{
+  const div=document.createElement('div'); div.className='item';
+  const star=document.createElement('button'); star.className='btn'; star.textContent='★'; star.title='Mark favorite'; star.onclick=()=>{ t.fav=!t.fav; save(); renderToys(); };
+  const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.toys.splice(i,1); save(); renderToys(); };
+  div.append(document.createTextNode(t.name + (t.fav?' ⭐':'')), star, del); toyList.append(div);
+}); }
+qs('#toyAdd').onclick=()=>{ const v=qs('#toyInput').value.trim(); if(!v) return; state.toys.push({name:v, last:0, fav:false}); qs('#toyInput').value=''; save(); renderToys(); };
+qs('#toyRotate').onclick=()=>{ if(state.toys.length===0) return alert('Add some toys first.'); const pick=[...state.toys].sort((a,b)=> (a.last||0)-(b.last||0)).slice(0,5); pick.forEach(p=>p.last=Date.now()); save(); alert('This week’s picks: '+pick.map(p=>p.name).join(', ')); renderToys(); };
+renderToys();
+
+/* ---- 5. Relationships ---- */
+state.kindness = state.kindness || 0;
+qs('#kindCount').textContent = state.kindness;
+qs('#kindPlus').onclick=()=>{ state.kindness++; state.kpi=state.kpi||{}; state.kpi.kindness=(state.kpi.kindness||0)+1; save(); qs('#kindCount').textContent = state.kindness; };
+qs('#kindMinus').onclick=()=>{ state.kindness=Math.max(0, state.kindness-1); save(); qs('#kindCount').textContent = state.kindness; };
+
+qs('#meetingNotes').value = state.meetingNotes || '';
+qs('#saveMeeting').onclick=()=>{ state.meetingNotes = qs('#meetingNotes').value; save(); };
+
+/* ---- 6. Habits Sticker Chart ---- */
+state.chart = state.chart || {days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], tasks:['Brush Teeth','Clothes in Hamper','Wash Hands after Bathroom','Say Please / Thank you'], grid:{}};
+const chart=qs('#stickerGrid');
+function renderChart(){
+  chart.innerHTML='';
+  const tbl=document.createElement('div'); tbl.style.display='grid'; tbl.style.gridTemplateColumns=`160px repeat(${state.chart.days.length}, 1fr)`; tbl.style.gap='6px';
+  const cell=(tx,head=false)=>{ const c=document.createElement('div'); c.textContent=tx; c.style.padding='10px'; c.style.borderRadius='12px'; c.style.border='1px solid rgba(255,255,255,.08)'; c.style.background=head?'rgba(255,255,255,.08)':'rgba(255,255,255,.05)'; return c; };
+  tbl.append(cell('Task',true)); state.chart.days.forEach(d=>tbl.append(cell(d,true)));
+  state.chart.tasks.forEach((t,ri)=>{
+    tbl.append(cell(t,true));
+    state.chart.days.forEach((d,ci)=>{
+      const key=ri+'|'+ci; const btn=document.createElement('button'); btn.className='btn'; btn.textContent = (state.chart.grid[key]?'⭐':'○');
+      btn.style.width='100%'; btn.onclick=()=>{ state.chart.grid[key]=!state.chart.grid[key]; state.kpi=state.kpi||{}; if(state.chart.grid[key]) state.kpi.stars=(state.kpi.stars||0)+1; else state.kpi.stars=Math.max(0,(state.kpi.stars||0)-1); save(); renderChart(); };
+      tbl.append(btn);
+    });
+  });
+  chart.append(tbl);
+  // task add/remove
+  const controls=document.createElement('div'); controls.className='row'; controls.style.marginTop='8px';
+  controls.innerHTML='<input class="input" id="taskNew" placeholder="Add task…"><button class="btn" id="taskAdd">Add Task</button>';
+  chart.append(controls);
+  qs('#taskAdd').onclick=()=>{ const v=qs('#taskNew').value.trim(); if(!v) return; state.chart.tasks.push(v); save(); renderChart(); };
+}
+qs('#resetChart').onclick=()=>{ if(confirm('Clear all stickers?')){ state.chart.grid={}; state.kpi=state.kpi||{}; state.kpi.stars=0; save(); renderChart(); }};
+renderChart();
+
+/* ---- 7. Healthy Pride ---- */
+state.growth = state.growth || [];
+const growthList=qs('#growthList');
+function renderGrowth(){ growthList.innerHTML=''; state.growth.forEach((g,i)=>{ const div=document.createElement('div'); div.className='item'; const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.growth.splice(i,1); save(); renderGrowth(); }; div.append(document.createTextNode(g), del); growthList.append(div); }); }
+qs('#growthAdd').onclick=()=>{ const v=qs('#growthInput').value.trim(); if(!v) return; state.growth.unshift(v); qs('#growthInput').value=''; save(); renderGrowth(); };
+renderGrowth();
+
+/* ---- 8. Flexibility ---- */
+state.plans = state.plans || {A:'', B:'', now:''};
+qs('#planA').value=state.plans.A||''; qs('#planB').value=state.plans.B||''; qs('#planNow').textContent=state.plans.now||'(none)';
+qs('#planA').oninput=e=>{ state.plans.A=e.target.value; save(); };
+qs('#planB').oninput=e=>{ state.plans.B=e.target.value; save(); };
+qs('#swapPlans').onclick=()=>{ const tmp=state.plans.A; state.plans.A=state.plans.B; state.plans.B=tmp; state.plans.now=state.plans.A||'(none)'; save(); qs('#planA').value=state.plans.A||''; qs('#planB').value=state.plans.B||''; qs('#planNow').textContent=state.plans.now; };
+
+/* ---- 9. Purpose (Chores) ---- */
+state.chores = state.chores || [];
+const choreList=qs('#choreList');
+function renderChores(){ choreList.innerHTML=''; state.chores.forEach((c,i)=>{ const div=document.createElement('div'); div.className='item'; const done=document.createElement('button'); done.className='btn'; done.textContent='Badge'; done.onclick=()=>{ c.badges=(c.badges||0)+1; save(); renderChores(); }; const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.chores.splice(i,1); save(); renderChores(); }; div.append(document.createTextNode(`${c.name} — Badges: ${c.badges||0}`), done, del); choreList.append(div); }); }
+qs('#choreAdd').onclick=()=>{ const v=qs('#choreInput').value.trim(); if(!v) return; state.chores.push({name:v, badges:0}); qs('#choreInput').value=''; save(); renderChores(); };
+renderChores();
+
+/* ---- 10. Control vs Acceptance ---- */
+state.ca = state.ca || [];
+const caList=qs('#caList');
+function renderCA(){ caList.innerHTML=''; state.ca.forEach((c,i)=>{ const div=document.createElement('div'); div.className='item'; const tag=document.createElement('span'); tag.className='tag'; tag.textContent=c.type; tag.style.background=c.type==='Change It'? 'rgba(96,165,250,.2)':'rgba(167,139,250,.2)'; const del=document.createElement('button'); del.className='btn'; del.textContent='Remove'; del.onclick=()=>{ state.ca.splice(i,1); save(); renderCA(); }; div.append(tag, document.createTextNode(' '+c.text), del); caList.append(div); }); }
+qs('#caAdd').onclick=()=>{ const v=qs('#caInput').value.trim(); if(!v) return; state.ca.unshift({text:v, type:qs('#caPick').value}); qs('#caInput').value=''; save(); renderCA(); };
+renderCA();
+
+/* ---- KPIs ---- */
+function renderKPIs(){
+  const calm = state.kpi?.calm||0, kind=state.kpi?.kindness||0, stars=state.kpi?.stars||0, sleep=state.kpi?.sleep||0;
+  qs('#kpiCalm').textContent=calm; qs('#kpiKindness').textContent=kind; qs('#kpiStars').textContent=stars; qs('#kpiSleep').textContent=sleep;
+  const clamp=(v,max)=> Math.min(100, Math.round((v/max)*100));
+  qs('#barCalm').style.width = clamp(calm, 20)+ '%';
+  qs('#barKindness').style.width = clamp(kind, 20)+ '%';
+  qs('#barStars').style.width = clamp(stars, 50)+ '%';
+  qs('#barSleep').style.width = clamp(sleep, 7)+ '%';
+}
+renderKPIs();
+
+/* ---- Weekly Auto-Reset based on chosen day ---- */
+(function weekReset(){
+  const resetDay = state.resetDay ?? 0; // 0 Sunday
+  const last = state.lastReset ? new Date(state.lastReset) : null;
+  const now = new Date();
+  // compute most recent reset day
+  const d = new Date(now); d.setHours(0,0,0,0);
+  const diff = (d.getDay() - resetDay + 7) % 7; d.setDate(d.getDate()-diff);
+  if(!last || last < d){ state.kpi={calm:0, kindness:0, stars:0, sleep:0}; state.lastReset = d.toISOString(); save(); }
+})();
+</script>
+</body>
+</html>
